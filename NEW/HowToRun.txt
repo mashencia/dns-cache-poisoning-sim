@@ -1,0 +1,33 @@
+Open three separate windows and navigate to your lab folder in all of them: Window A (Standard Command Prompt), Window B (Administrator PowerShell), and Window C (Standard Command Prompt).
+
+Step 1: Allow Scripts (Window B)
+Run Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass and type Y to allow the network setup script to run.
+
+Step 2: Start the Observer (Window A)
+Run python lab_resolver.py --mode observe to watch incoming DNS requests.
+
+Step 3: Route Traffic to the Lab (Window B)
+Run .\setup_dns.ps1 -Action set to point your computer's DNS to your local Python script.
+
+Step 4: Lock Down the Ports (Window C)
+Run python reserve_ports.py --free-port 50000 to reserve all ephemeral UDP ports except one, dropping the port entropy to zero.
+
+Step 5: Verify the Port Forcing (Window B)
+Run ipconfig /flushdns ; ping -4 -n 1 free3.test and look at Window A to confirm it says SOURCE PORT = 50000.
+
+Step 6: Launch the Attack (Window A)
+Press Ctrl-C to stop the observer. Then run python lab_resolver.py --mode poison --domain www.bank.test --evil-ip 6.6.6.6 --delay 2 to start the attacker simulation.
+
+Step 7: Trigger the Victim Lookup (Window B)
+Run ipconfig /flushdns ; ping -4 -n 1 www.bank.test. You will see the forged 6.6.6.6 reply win the race in Window A.
+
+Step 8: Confirm the Poisoned Cache (Window B)
+Run ipconfig /displaydns | findstr /C:"bank.test" /C:"6.6.6.6". The output proves the OS-wide cache is pointing the domain to the attacker's IP.
+
+Step 9: Restore Internet Access (Window B)
+Run .\setup_dns.ps1 -Action restore to immediately hand DNS control back to your standard network adapter and fix your web browsing.
+
+Step 10: Shut Down (Windows A & C)
+Press Ctrl-C in Window A to stop the resolver, and press Enter in Window C to release the reserved ports.   
+lab_resolver.py
++ 3
